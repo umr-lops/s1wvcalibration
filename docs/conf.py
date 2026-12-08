@@ -26,6 +26,7 @@ exclude_patterns = [
     ".DS_Store",
     ".env",
     ".venv",
+    "latex",
 ]
 
 html_theme = "furo"
