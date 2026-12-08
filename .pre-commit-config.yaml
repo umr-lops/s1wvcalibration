@@ -67,7 +67,7 @@ repos:
         args:
           [
             "--ignore-words-list",
-            "complet,comparaison,environnement,existant,mesures,objet,remplace,remplacement,reste,valide",
+            "alph,complet,comparaison,environnement,existant,mesures,objet,remplace,remplacement,reste,valide",
           ]
         additional_dependencies:
           - tomli; python_version<'3.11'

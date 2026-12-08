@@ -186,3 +186,16 @@ Thumbs.db
 # Common editor files
 *~
 *.swp
+
+# LaTeX build artefacts (docs/latex)
+docs/latex/*.aux
+docs/latex/*.bbl
+docs/latex/*.bcf
+docs/latex/*.blg
+docs/latex/*.fdb_latexmk
+docs/latex/*.fls
+docs/latex/*.log
+docs/latex/*.out
+docs/latex/*.run.xml
+docs/latex/*.toc
+docs/latex/*.pdf

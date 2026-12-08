@@ -1,0 +1,592 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Ifremer colors ----------
+\definecolor{ifremerblue}{HTML}{003366}
+\definecolor{ifremerlightblue}{HTML}{0066CC}
+\definecolor{ifremergray}{HTML}{666666}
+
+% ---------- Section styling (Ifremer template) ----------
+\usepackage{titlesec}
+\titleformat{\section}
+  {\color{ifremerblue}\normalfont\Large\bfseries}
+  {\thesection}{1em}{}
+\titleformat{\subsection}
+  {\color{ifremerblue}\normalfont\large\bfseries}
+  {\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\color{ifremerlightblue}\normalfont\normalsize\bfseries}
+  {\thesubsubsection}{1em}{}
+
+% ---------- Header / Footer (Ifremer template) ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead[L]{\color{ifremergray}\small Ifremer -- MPC Sentinel-1}
+\fancyhead[R]{\color{ifremergray}\small ATBD -- WV Geophysical Calibration}
+\fancyfoot[L]{\color{ifremergray}\small \today}
+\fancyfoot[R]{\color{ifremergray}\small \thepage}
+
+% ---------- Code listing style ----------
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{codegray},
+    keepspaces=true,
+    columns=fullflexible,
+}
+\lstset{style=mystyle}
+
+% ---------- TikZ styles for flowchart ----------
+\tikzset{
+    process/.style={
+        rectangle,
+        rounded corners,
+        draw=ifremerblue,
+        fill=ifremerblue!5,
+        thick,
+        text width=5.5cm,
+        minimum height=1.2cm,
+        align=center,
+        font=\small\sffamily
+    },
+    decision/.style={
+        diamond,
+        draw=ifremerlightblue,
+        fill=ifremerlightblue!5,
+        thick,
+        text width=3.5cm,
+        minimum height=1.2cm,
+        align=center,
+        font=\small\sffamily,
+        aspect=2
+    },
+    data/.style={
+        trapezium,
+        trapezium left angle=70,
+        trapezium right angle=110,
+        draw=ifremergray,
+        fill=ifremergray!5,
+        thick,
+        text width=4cm,
+        minimum height=1cm,
+        align=center,
+        font=\small\sffamily
+    },
+    arrow/.style={
+        -{Stealth[length=2.5mm]},
+        thick,
+        color=ifremerblue
+    }
+}
+
+% ---------- Bibliographie avec biblatex ----------
+\usepackage[
+    backend=biber,
+    style=numeric-comp,
+    sorting=none,
+    maxbibnames=99,
+    giveninits=true,
+    doi=true,
+    url=true
+]{biblatex}
+\addbibresource{references.bib}
+
+% =====================================================================
+% PAGE DE GARDE
+% =====================================================================
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    % Logo Ifremer (remplacez 'ifremer_logo.pdf' par le nom de votre fichier)
+    \includegraphics[width=0.35\textwidth]{logo-ifremer.jpg}\\[2cm]
+
+    \rule{\textwidth}{1.5pt}\\[0.5cm]
+    {\color{ifremerblue}\Huge\bfseries Algorithm Theoretical Basis Document}\\[0.5cm]
+    {\color{ifremerblue}\LARGE Geophysical Calibration of\\ Sentinel-1 WV Mode Observations}\\[0.5cm]
+    \rule{\textwidth}{1.5pt}\\[3cm]
+
+    {\large
+    \begin{tabular}{rl}
+        \textbf{Institution} & Ifremer \\
+        \textbf{Project}     & MPC Sentinel-1 \\
+        \textbf{Document}    & ATBD \\
+        \textbf{Version}     & 1.0 \\
+        \textbf{Date}        & \today \\
+    \end{tabular}
+    }\\[3cm]
+
+    \vfill
+    {\color{ifremergray}\small
+    Ifremer -- Institut français de recherche pour l'exploitation de la mer\\
+    Centre de Brest -- 1625 Route de Sainte-Anne -- 29280 Plouzané\\
+    \url{https://www.ifremer.fr}
+    }
+\end{titlepage}
+
+\newpage
+% =====================================================================
+\section*{Document History}
+\addcontentsline{toc}{section}{Document History}
+% =====================================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}c c l X@{}}
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Author} & \textbf{Description of changes} \\
+\midrule
+1.0 & 2026-06-12 & Ifremer / Antoine Grouazel & Initial version \\
+1.1 & 2026-10-14 & Ifremer / Antoine Grouazel & Corrections relative to imagette/SAFE granularity + description of the wind azimuth computation \\
+    &            &                        & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Scope and Objectives}
+% =====================================================================
+This document describes the algorithm used to compute a geophysical
+calibration constant for Sentinel-1 Wave Mode (WV) acquisitions.
+Unlike conventional calibration using corner reflectors or transponders
+(not available for WV mode), this method relies on \emph{NWP Ocean
+Calibration} -- a statistical comparison between de-noised SAR
+observations and an empirical Geophysical Model Function (GMF).
+
+The calibration adjustment is expressed as a bias (in dB) between the
+measured Normalized Radar Cross-Section (NRCS, $\sigma^{0}$) and the
+GMF-predicted NRCS for given wind and geometric conditions.
+
+The WV geophysical calibration is done per SAR unit and for VV
+polarization.
+
+% =====================================================================
+\section{Input}
+% =====================================================================
+This section describes the dataset used at Ifremer for operational WV
+geophysical calibration in 2026. Other products are suitable for this
+monitoring task.
+
+\subsection*{GMFs}
+See Section~\ref{sec:gmf}.
+
+\subsection*{Input Data}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Input} & \textbf{Source / Format} & \textbf{Description} \\
+\midrule
+Sentinel-1 WV SAFE product &
+Level-1 SLC (\texttt{.tiff}) or Level-2 OCN (\texttt{.nc}) &
+One or more WV imagettes (20$\times$20\,km$^{2}$ each) \\
+ECMWF wind fields &
+NetCDF (0.125$^{\circ}$ or 0.100$^{\circ}$) &
+10\,m wind speed (U, V components) \\
+Land mask &
+\texttt{mwf-ers-mask.nc} &
+Quality flag per grid point (0 = ocean, $\neq$0 = land) \\
+Output directory & User-defined &
+Where PNG plots and NetCDF files are stored \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{ECMWF Versions}
+\begin{itemize}
+    \item \texttt{"0100"} -- 0.100$^{\circ}$ resolution, hourly (default);
+    \item \texttt{"0125"} -- 0.125$^{\circ}$ resolution, 3-hourly
+    (IFS), fallback for period before 2019-08-21.
+\end{itemize}
+
+% =====================================================================
+\section{Output Data}
+% =====================================================================
+\subsection{NetCDF Calibration File}
+Each processed ESA SAFE product produces one Ifremer NetCDF file
+(e.g., \texttt{S1A\_WV\_OCN\_\_2SSV\_*.nc}) containing:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l l@{}}
+\toprule
+\textbf{Variable} & \textbf{Description} & \textbf{Unit / Type} \\
+\midrule
+\texttt{sig\_sar}, \texttt{sig\_sar\_denoised} &
+Mean NRCS per imagette (raw / denoised) & linear \\
+\texttt{sig\_mod} &
+NRCS given by CMOD5n GMF using ECMWF wind &
+linear \\
+\texttt{incidence\_angle}, \texttt{elevation\_angle} &
+Geometry at imagette centre & degrees \\
+\texttt{lon\_sar}, \texttt{lat\_sar} &
+Centre coordinates & degrees \\
+\texttt{spd\_ecmwf}, \texttt{dir\_ecmwf} &
+Colocated ECMWF wind speed \& direction & m/s, degrees \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Processing Steps Overview}
+% =====================================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.2cm and 1.5cm]
+
+    % --- Nodes ---
+    \node[data] (safe) {Sentinel-1\\WV SAFE};
+    \node[process, below=0.5cm of safe] (read) {Read SAR data\\(L1 or L2)};
+    \node[process, below=0.5cm of read] (extract) {Extract integrated quantities:\\
+        lon, lat, incidence, $\sigma^{0}$, noise, heading};
+    \node[process, below=0.5cm of extract] (coloc) {Co-locate nearest ECMWF grid point\\(wind speed, direction)};
+    \node[process, below=0.5cm of coloc] (gmf) {Compute empirical NRCS\\using CMOD5 / CMOD5n / CMOD-IFR2};
+    \node[decision, below=0.5cm of gmf] (pol) {HH\\acquisition?};
+    \node[process, right=2cm of pol] (polratio) {Apply polarisation\\ratio};
+    \node[process, below=0.5cm of pol] (write) {Write one NetCDF per SAFE\\variables at imagette granularity};
+    \node[process, below=0.5cm of write] (readnc) {Read individual values from a set of NetCDF files};
+    \node[process, below=0.5cm of readnc] (filter) {Apply filters:\\
+        land mask, high latitude,\\
+        finite lon/lat, $\sigma^{0}>0$, sweet spot (7$\pm$3\,m/s)};
+    \node[process, below=0.5cm of filter] (bias) {Compute NRCS bias\\
+        $\Delta = \langle \sigma^{0}_{\text{GMF,dB}} - \sigma^{0}_{\text{SAR,dB}} \rangle$};
+    \node[data, below=of bias] (stats) {Stats: mean, std\\over period of interest};
+
+    % --- Arrows ---
+    \draw[arrow] (safe) -- (read);
+    \draw[arrow] (read) -- (extract);
+    \draw[arrow] (extract) -- (coloc);
+    \draw[arrow] (coloc) -- (gmf);
+    \draw[arrow] (gmf) -- (pol);
+    \draw[arrow] (pol) -- node[above, font=\scriptsize] {yes} (polratio);
+    \draw[arrow] (pol) -- node[left, font=\scriptsize] {no} (write);
+    \draw[arrow] (polratio) |- (write);
+    \draw[arrow] (write) -- (readnc);
+    \draw[arrow] (readnc) -- (filter);
+    \draw[arrow] (filter) -- (bias);
+    \draw[arrow] (bias) -- (stats);
+
+\end{tikzpicture}
+\caption{Processing steps for WV geophysical calibration.}
+\label{fig:flowchart}
+\end{figure}
+
+% =====================================================================
+\section{Detailed Algorithm Steps}
+% =====================================================================
+\subsection{SAR Data Extraction per Imagette}
+For each WV imagette (20$\times$20\,km$^{2}$), parameters represent the
+whole imagette -- because WV mode is designed to be homogeneous.
+
+\paragraph{L1 (SLC) processing.}
+Extracted quantities:
+\begin{itemize}
+    \item \texttt{sigma0} -- linear NRCS;
+    \item \texttt{sigma0\_corrected} -- denoised NRCS;
+    \item \texttt{noise\_linear\_equivalent};
+    \item \texttt{incidence}, \texttt{elevation}, \texttt{lon}, \texttt{lat};
+    \item \texttt{doppler\_centroid}, \texttt{doppler\_centroid\_quality};
+    \item Normalised variance (Nv), skewness, kurtosis.
+\end{itemize}
+
+The sigma0 denoised matrix (range/azimuth coordinates, $\sim$4k$\times$5k)
+can contain values $\leq 0$. These are removed before averaging.
+This clipping is also performed in Level-2 OCN products.
+
+\paragraph{L2 (OCN) processing.}
+\begin{itemize}
+    \item \texttt{oswNrcs} $\rightarrow$ $\sigma^{0} = 10^{\,\texttt{oswNrcs}/10}$;
+    \item \texttt{oswNrcsNeszCorr} (denoised, since IPF 003.51);
+    \item \texttt{oswLon}, \texttt{oswLat}, \texttt{oswIncidenceAngle}, \texttt{oswHeading};
+    \item \texttt{oswWindSpeed}, \texttt{oswWindDirection};
+    \item \texttt{oswNv}.
+\end{itemize}
+
+\subsection{ECMWF Colocation}
+For each imagette centre:
+\begin{enumerate}
+    \item Find nearest ECMWF grid point:
+    $\text{diff} = |\texttt{lat\_sar} - \texttt{lat\_wind\_flat}|
+                + |\texttt{lon\_sar} - \texttt{lon\_wind\_flat}|$.
+    \item Retrieve:
+    $\texttt{spd\_ecmwf} = \sqrt{\texttt{zon\_wind}^{2} + \texttt{mer\_wind}^{2}}$;
+    wind direction via $\operatorname{atan2}(\texttt{mer\_wind}, \texttt{zon\_wind})$.
+    \item Compute relative azimuth angle:
+    $\texttt{azi} = \texttt{compute\_azimuth\_angle}(\texttt{track\_angle}, \texttt{zon\_wind}, \texttt{mer\_wind})$.
+\end{enumerate}
+
+\subsubsection{Computation of the Relative Azimuth Angle}
+\label{sec:azi}
+The relative azimuth angle $\varphi$ between the SAR antenna pointing
+direction and the local wind direction is a key input to the GMF.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\textbf{Quantity} & \textbf{Symbol} & \textbf{Unit} & \textbf{Convention} \\
+\midrule
+Satellite track angle & $\theta_{\text{track}}$ & degrees &
+Clockwise from North, $[0^{\circ}, 360^{\circ}]$ \\
+Wind zonal component & $u$ & m/s & Positive eastward \\
+Wind meridional component & $v$ & m/s & Positive northward \\
+\textbf{Output:} relative azimuth & $\varphi$ & degrees &
+Range $[0^{\circ}, 180^{\circ}]$, antenna-referenced \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Step 1 -- Meteorological wind direction.}
+\begin{lstlisting}
+wdi_down = mod( degrees( arctan2(u, v) ), 360 )
+wdi = mod( wdi_down + 180, 360 )
+\end{lstlisting}
+
+\paragraph{Step 2 -- Antenna pointing direction.}
+\begin{lstlisting}
+azi_ant = track_angle + 90
+\end{lstlisting}
+
+\paragraph{Step 3 -- Relative azimuth angle.}
+\begin{lstlisting}
+phi = | wrap_[-180, 180]( azi_ant - wdi ) |
+\end{lstlisting}
+
+\paragraph{Output convention.}
+\begin{itemize}
+    \item $\varphi = 0^{\circ}$ $\rightarrow$ downwind looking;
+    \item $\varphi = 90^{\circ}$ $\rightarrow$ crosswind;
+    \item $\varphi = 180^{\circ}$ $\rightarrow$ upwind looking.
+\end{itemize}
+This angle is passed to CMOD5, CMOD5n and CMOD-IFR2.
+
+\subsection{Filters Applied}
+Data are rejected if any of the following conditions is true:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Filter} & \textbf{Condition} & \textbf{Reason} \\
+\midrule
+Land & \texttt{is\_land(lon, lat, land\_mask) == True} &
+Only ocean scenes \\
+High latitude & \texttt{|lat| > max\_latitude} (default $50^{\circ}$) &
+Avoid sea ice \\
+Non-finite position & \texttt{not (isfinite(lon) and isfinite(lat))} &
+Invalid geolocation \\
+Non-positive sigma0 & \texttt{sigma0 <= 0} &
+Invalid NRCS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Data are kept when additionally:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Selection} & \textbf{Condition} & \textbf{Use} \\
+\midrule
+WV1 & incidence $< 30^{\circ}$ & First sub-swath \\
+WV2 & incidence $> 30^{\circ}$ & Second sub-swath \\
+Classical sweet spot & $|\texttt{spd\_ecmwf} - 7| < 3$ m/s &
+Main calibration \\
+Noise-free sweet spot & $|\texttt{spd\_ecmwf} - 10| < 3$ m/s &
+Secondary calibration \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Geophysical Model Functions (GMFs)}
+\label{sec:gmf}
+Three GMFs are used:
+\begin{itemize}
+    \item CMOD5: \texttt{sigma0\_cmod5 = cmod5(spd\_ecmwf, azi, incidence)};
+    \item CMOD5n: \texttt{sigma0\_cmod5n = cmod5n\_forward(...)} (operational);
+    \item CMOD-IFR2: \texttt{sigma0\_cmod\_ifr2 = cmod\_ifr2(...)}.
+\end{itemize}
+Only CMOD5n is currently (2026) used for reporting.
+
+\subsubsection{Polarisation Ratio (for H-pol)}
+If HH-polarisation:
+\begin{lstlisting}
+pr = get_polarization_ratio(spd_ecmwf, incidence, phi=azi, name='mouche1')
+sigma0_cmod5     = sigma0_cmod5     / pr
+sigma0_cmod5n    = sigma0_cmod5n    / pr
+sigma0_cmod_ifr2 = sigma0_cmod_ifr2 / pr
+\end{lstlisting}
+\texttt{azi} is described in Section~\ref{sec:azi}.
+
+\subsection{NRCS Bias (Calibration Constant) Computation}
+For a given wind speed range, the bias $\Delta$ (in dB) is:
+\begin{equation}
+    \Delta = \bigl\langle 10 \cdot \log_{10}(\sigma^{0}_{\text{GMF}})
+             - 10 \cdot \log_{10}(\sigma^{0}_{\text{SAR}}) \bigr\rangle
+\end{equation}
+Separate biases are computed for WV1/WV2, each GMF, and each wind range.
+
+\subsection{Figures building to get a single gain value}
+Two types of figures are used:
+\begin{enumerate}[label=\Alph*)]
+    \item Time-series of SAFE-averaged NRCS bias;
+    \item Scatter plots of SAFE-averaged NRCS bias.
+\end{enumerate}
+A distance-to-coast threshold of 300\,km minimum is applied as a last filter.
+The linear fit (\texttt{numpy.polyfit}) is computed on all individual
+SAFE-based biases that have passed the filters.
+
+\begin{quote}
+\textbf{Interpretation:} A positive $\Delta$ means the GMF overestimates
+NRCS; a negative $\Delta$ means the GMF underestimates.
+\end{quote}
+
+% =====================================================================
+\section{Mathematical Formulation Summary}
+% =====================================================================
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l l@{}}
+\toprule
+\textbf{Quantity} & \textbf{Formula} & \textbf{Unit} \\
+\midrule
+NRCS (linear) & $\sigma^{0}$ & -- \\
+NRCS (dB) & $\sigma^{0}_{\text{dB}} = 10 \cdot \log_{10}(\sigma^{0})$ & dB \\
+GMF prediction & $\sigma^{0}_{\text{GMF}} = \text{GMF}(ws, \varphi, \theta, pol)$ & linear \\
+Calibration bias & $\Delta = \langle \sigma^{0}_{\text{GMF,dB}} -
+\sigma^{0}_{\text{SAR,dB}} \rangle$ & dB \\
+Relative azimuth & $\varphi = \text{azimuth\_angle}(\text{track\_angle}, u, v)$ & degrees \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Output NetCDF Variables (Complete List)}
+% =====================================================================
+\paragraph{Per-imagette variables (dimension \texttt{number\_of\_wm\_acq}):}
+\begin{itemize}
+    \item \texttt{time\_sar}, \texttt{sig\_sar}, \texttt{sig\_sar\_denoised}, \texttt{noise\_sar};
+    \item \texttt{land} (0/1), \texttt{track\_angle}, \texttt{incidence\_angle}, \texttt{elevation\_angle};
+    \item \texttt{doppler\_centroid}, \texttt{doppler\_centroid\_quality};
+    \item \texttt{lon\_sar}, \texttt{lat\_sar}, \texttt{nv\_sar}, \texttt{skew\_sar}, \texttt{kurt\_sar};
+    \item \texttt{rough\_class\_sar};
+    \item \texttt{spd\_ecmwf}, \texttt{dir\_ecmwf}, \texttt{zon\_ecmwf}, \texttt{mer\_ecmwf};
+    \item \texttt{lon\_ecmwf}, \texttt{lat\_ecmwf}, \texttt{dlon\_ecmwf}, \texttt{dlat\_ecmwf};
+    \item \texttt{sig\_mod}.
+\end{itemize}
+
+\paragraph{Per-SAFE variables (dimension \texttt{number\_of\_wm\_correction} = 1):}
+\begin{itemize}
+    \item NRCS biases: \texttt{correction\_wv1}, \texttt{correction\_wv2}, etc.;
+    \item Number of points: \texttt{nbptsNRCSbias\_wv1}, \texttt{nbptsNRCSbias\_wv2};
+    \item Polarisation: \texttt{sar\_imagette\_polarization}.
+\end{itemize}
+
+% =====================================================================
+\section{Assumptions and Limitations}
+% =====================================================================
+\begin{enumerate}
+    \item \textbf{Homogeneous scene} -- Each 20$\times$20\,km$^{2}$ imagette is assumed uniform.
+    \item \textbf{ECMWF as truth} -- Model winds can be shifted in time and space.
+    \item \textbf{C-band GMF reliability} is maximised in the ``sweet spot'': 4--10\,m/s.
+    \item \textbf{No absolute calibration} -- Relative geophysical calibration only.
+    \item \textbf{Land mask resolution} -- $\sim$0.125$^{\circ}$; coastal points within $\sim$10\,km flagged as land.
+    \item \textbf{High latitude filter} -- Removes sea ice; default $50^{\circ}$.
+\end{enumerate}
+
+% =====================================================================
+\section{References}
+% =====================================================================
+\begin{itemize}
+    \item NWP Ocean Calibration: \url{https://doi.org/10.1029/2020EA001606}
+    \item CMOD5 / CMOD5n: Hersbach et al.\ (2007), doi: \url{10.1029/2006JC003743}
+    \item CMOD-IFR2: Quilfen et al.\ (1998), IFREMER report
+    \item Sentinel-1 WV product specification: ESA
+    \item Li et al.\ (2019), \url{https://doi.org/10.1109/TGRS.2018.2867035}
+\end{itemize}
+
+% =====================================================================
+\appendix
+\section{Filtering Summary Table}
+% =====================================================================
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Step} & \textbf{Kept if} & \textbf{Rejected if} \\
+\midrule
+Position & \texttt{isfinite(lon) \& isfinite(lat)} & NaN or infinite \\
+Land mask & \texttt{is\_land() == False} & land pixel \\
+Latitude & \texttt{abs(lat) < max\_latitude} & $\geq$ max\_latitude \\
+Sigma0 & \texttt{sigma0 > 0} & $\leq$ 0 \\
+Wind range (classical) & \texttt{abs(spd\_ecmwf - 7) < 3} & outside \\
+Wind range (noise-free) & \texttt{abs(spd\_ecmwf - 10) < 3} & outside \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Default Constants from Code}
+% =====================================================================
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Constant} & \textbf{Value} & \textbf{Meaning} \\
+\midrule
+\texttt{HIGH\_LAT\_THRESHOLD} & 50 & Degrees latitude \\
+\texttt{DEV\_MAX\_MEASU} & 3 & Number of imagettes in dev mode \\
+\texttt{WIND\_RANGES['classical']} & 7\,m/s & Main calibration \\
+\texttt{WIND\_RANGES['noise\_free']} & 10\,m/s & Secondary calibration \\
+\texttt{TIME\_UNIT} & \texttt{'seconds since 2014-01-01'} & NetCDF time reference \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}
